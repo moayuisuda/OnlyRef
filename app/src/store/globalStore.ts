@@ -1,10 +1,6 @@
 import { proxy } from "valtio";
 import { THEME } from "../theme";
 import {
-  AUTO_TAG_THRESHOLD_DEFAULT,
-  normalizeAutoTagThreshold,
-} from "../../shared/vectorAutoTag";
-import {
   getSettingsSnapshot,
   readSetting,
   settingStorage,
@@ -105,8 +101,6 @@ export interface GlobalState {
   colorSwatches: string[];
   toasts: Toast[];
   toggleWindowShortcut: string;
-  autoTagEnabled: boolean;
-  autoTagThreshold: number;
   enableVectorSearch: boolean;
   vectorOnDemandWarmup: boolean;
   vectorOnDemandWarmupLoading: boolean;
@@ -163,8 +157,6 @@ export const globalState = proxy<GlobalState>({
   colorSwatches: [...DEFAULT_COLOR_SWATCHES],
   toasts: [],
   toggleWindowShortcut: DEFAULT_TOGGLE_WINDOW_SHORTCUT,
-  autoTagEnabled: true,
-  autoTagThreshold: AUTO_TAG_THRESHOLD_DEFAULT,
   enableVectorSearch: true,
   vectorOnDemandWarmup: VECTOR_ON_DEMAND_WARMUP_DEFAULT,
   vectorOnDemandWarmupLoading: false,
@@ -199,16 +191,6 @@ export const globalActions = {
         "windowAlwaysOnTop",
         DEFAULT_WINDOW_ALWAYS_ON_TOP,
       );
-      const rawAutoTagThreshold = readSetting<unknown>(
-        settings,
-        "autoTagThreshold",
-        AUTO_TAG_THRESHOLD_DEFAULT,
-      );
-      const rawAutoTagEnabled = readSetting<unknown>(
-        settings,
-        "autoTagEnabled",
-        true,
-      );
       const rawVectorOnDemandWarmup = readSetting<unknown>(
         settings,
         VECTOR_ON_DEMAND_WARMUP_SETTING_KEY,
@@ -226,10 +208,6 @@ export const globalActions = {
         globalState.toggleWindowShortcut = rawToggleWindowShortcut.trim();
       }
 
-      globalState.autoTagEnabled = rawAutoTagEnabled !== false;
-      globalState.autoTagThreshold = normalizeAutoTagThreshold(
-        rawAutoTagThreshold,
-      );
       globalState.enableVectorSearch = true;
       void settingStorage.set("enableVectorSearch", true);
       globalState.vectorOnDemandWarmup = rawVectorOnDemandWarmup === true;
@@ -309,17 +287,6 @@ export const globalActions = {
       next[tagMeta.name] = tagMeta.color;
     });
     globalState.tagColors = next;
-  },
-
-  setAutoTagThreshold: (threshold: number) => {
-    const next = normalizeAutoTagThreshold(threshold);
-    globalState.autoTagThreshold = next;
-    void settingStorage.set("autoTagThreshold", next);
-  },
-
-  setAutoTagEnabled: (enabled: boolean) => {
-    globalState.autoTagEnabled = enabled;
-    void settingStorage.set("autoTagEnabled", enabled);
   },
 
   setTagColor: (tag: string, color: string) => {

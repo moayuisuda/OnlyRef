@@ -839,45 +839,6 @@ class PythonVectorService extends BasePythonService {
       };
     });
   }
-
-  async runBatchTexts(
-    texts: string[],
-  ): Promise<{ vector: number[] | null; error?: string }[]> {
-    if (texts.length === 0) return [];
-    const raw = await this.sendRequest({ mode: "encode-texts", arg: texts });
-
-    if (!raw || typeof raw !== "object") {
-      throw new Error("Invalid text batch response");
-    }
-
-    const res = raw as { items?: unknown; error?: unknown };
-    if (res.error) {
-      throw new Error(`Python error: ${String(res.error)}`);
-    }
-    if (!Array.isArray(res.items)) {
-      throw new Error("Text batch items missing");
-    }
-    if (res.items.length !== texts.length) {
-      throw new Error("Text batch item count mismatch");
-    }
-
-    return res.items.map((item) => {
-      if (!item || typeof item !== "object") {
-        return { vector: null, error: "invalid-batch-item" };
-      }
-      const record = item as { vector?: unknown; error?: unknown };
-      if (Array.isArray(record.vector)) {
-        return { vector: record.vector as number[] };
-      }
-      return {
-        vector: null,
-        error:
-          typeof record.error === "string"
-            ? record.error
-            : "vector-missing",
-      };
-    });
-  }
 }
 
 const mapModelDownloadProgress = (data: unknown): unknown => {
@@ -1147,10 +1108,6 @@ export async function startServer(
     return vectorService.runBatchImages(paths);
   };
 
-  const runPythonTexts = async (texts: string[]) => {
-    return vectorService.runBatchTexts(texts);
-  };
-
   const runPythonDominantColor = async (arg: string) => {
     return getDominantColor(arg);
   };
@@ -1222,7 +1179,6 @@ export async function startServer(
       writeTags,
       runPythonVector,
       runPythonVectors,
-      runPythonTexts,
       runPythonDominantColor,
       runPythonTone,
       downloadImage,

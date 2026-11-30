@@ -769,36 +769,12 @@ var import_electron = require("electron");
 var import_url = require("url");
 var import_uuid = require("uuid");
 
-// shared/vectorAutoTag.ts
-var AUTO_TAG_THRESHOLD_DEFAULT = 0.09;
-var AUTO_TAG_THRESHOLD_MIN = 0.05;
-var AUTO_TAG_THRESHOLD_MAX = 0.3;
-var AUTO_TAG_THRESHOLD_STEP = 0.01;
-var roundToStep = (value) => {
-  const rounded = Math.round(value / AUTO_TAG_THRESHOLD_STEP) * AUTO_TAG_THRESHOLD_STEP;
-  return Number(rounded.toFixed(2));
-};
-var normalizeAutoTagThreshold = (value) => {
-  const numeric = typeof value === "number" ? value : typeof value === "string" ? Number(value) : Number.NaN;
-  if (!Number.isFinite(numeric)) {
-    return AUTO_TAG_THRESHOLD_DEFAULT;
-  }
-  if (numeric <= AUTO_TAG_THRESHOLD_MIN) {
-    return AUTO_TAG_THRESHOLD_MIN;
-  }
-  if (numeric >= AUTO_TAG_THRESHOLD_MAX) {
-    return AUTO_TAG_THRESHOLD_MAX;
-  }
-  return roundToStep(numeric);
-};
-
 // shared/vectorSearch.ts
 var MAX_CLIPBOARD_SEARCH_IMAGE_BYTES = 16 * 1024 * 1024;
 
 // backend/routes/images.ts
 var import_fs_extra2 = __toESM(require("fs-extra"), 1);
 var VECTOR_INDEX_BATCH_SIZE = 8;
-var TAG_TEXT_VECTOR_BATCH_SIZE = 64;
 var IMPORT_BATCH_CONCURRENCY = 4;
 var IMAGE_POST_PROCESS_CONCURRENCY = 3;
 var MAX_PREPARED_VECTOR_SOURCES = 32;
@@ -810,7 +786,6 @@ var SEARCH_IMAGE_EXTENSION_BY_MIME = {
   "image/bmp": ".bmp",
   "image/tiff": ".tiff"
 };
-var isAutoTagEnabled = (settings) => settings.autoTagEnabled !== false;
 var ensureTags = (tags) => {
   if (!Array.isArray(tags)) return [];
   return tags.filter((tag) => typeof tag === "string");
@@ -1084,7 +1059,6 @@ var mergeImagePostProcessItems = (items) => {
       return;
     }
     current.processVector = current.processVector || item.processVector;
-    current.processAutoTag = current.processAutoTag || item.processAutoTag;
     current.processDominantColor = current.processDominantColor || item.processDominantColor;
     current.processTone = current.processTone || item.processTone;
   });
@@ -1093,7 +1067,6 @@ var mergeImagePostProcessItems = (items) => {
 var createImagesRouter = (deps) => {
   const router = import_express.default.Router();
   const reservedImportFilenames = /* @__PURE__ */ new Set();
-  const tagVectorCache = /* @__PURE__ */ new Map();
   const preparedVectorSources = /* @__PURE__ */ new Map();
   const guardStorage = (res) => {
     const incompatibleError2 = deps.getIncompatibleError();
@@ -1200,40 +1173,6 @@ var createImagesRouter = (deps) => {
       nextCursor
     };
   };
-  const getVectorSimilarity = (left, right) => {
-    const length = Math.min(left.length, right.length);
-    let score = 0;
-    for (let index = 0; index < length; index += 1) {
-      score += left[index] * right[index];
-    }
-    return score;
-  };
-  const resolveTagVectors = async (tags) => {
-    const result = /* @__PURE__ */ new Map();
-    const missingTags = [];
-    tags.forEach((tag) => {
-      const cached = tagVectorCache.get(tag);
-      if (cached && cached.length > 0) {
-        result.set(tag, cached);
-        return;
-      }
-      missingTags.push(tag);
-    });
-    for (const chunk of chunkItems(missingTags, TAG_TEXT_VECTOR_BATCH_SIZE)) {
-      if (chunk.length === 0) continue;
-      const batchResults = await deps.runPythonTexts(chunk);
-      chunk.forEach((tag, index) => {
-        var _a;
-        const vector = (_a = batchResults[index]) == null ? void 0 : _a.vector;
-        if (!vector || vector.length === 0) {
-          return;
-        }
-        tagVectorCache.set(tag, vector);
-        result.set(tag, vector);
-      });
-    }
-    return result;
-  };
   const ensureTagCatalogEntries = async (names) => {
     const normalized = Array.from(
       new Set(
@@ -1253,63 +1192,6 @@ var createImagesRouter = (deps) => {
       ...currentTags,
       ...missing.map((name) => ({ name, color: null }))
     ]);
-  };
-  const createAutoTagContext = async (imageDb2, threshold) => {
-    void imageDb2;
-    const currentTags = (await deps.readTags()).map((tag) => tag.name).map((tag) => tag.trim()).filter((tag) => tag.length > 0);
-    if (currentTags.length === 0) {
-      return null;
-    }
-    try {
-      const tagVectors = await resolveTagVectors(currentTags);
-      const entries = currentTags.map((name) => {
-        const vector = tagVectors.get(name);
-        if (!vector || vector.length === 0) {
-          return null;
-        }
-        return { name, vector };
-      }).filter(
-        (item) => item !== null
-      );
-      if (entries.length === 0) {
-        return null;
-      }
-      return {
-        threshold,
-        tagVectors: entries
-      };
-    } catch (error) {
-      const message = error instanceof Error ? error.message : String(error);
-      console.error("Auto tag vector preparation failed:", message);
-      return null;
-    }
-  };
-  const applyAutoTagsToImage = (imageDb2, item, imageVector, context) => {
-    var _a;
-    const current = imageDb2.getImageById(item.id);
-    if (!current) {
-      return false;
-    }
-    const existingTags = new Set(current.tags);
-    const matchedTags = context.tagVectors.map(({ name, vector }) => ({
-      name,
-      score: getVectorSimilarity(imageVector, vector)
-    })).filter(
-      ({ name, score }) => !existingTags.has(name) && score >= context.threshold
-    ).sort((left, right) => right.score - left.score).map(({ name }) => name);
-    if (matchedTags.length === 0) {
-      return false;
-    }
-    imageDb2.setImageTags(item.id, [...current.tags, ...matchedTags]);
-    const updated = imageDb2.getImageById(item.id);
-    if (!updated) {
-      return false;
-    }
-    (_a = deps.sendToRenderer) == null ? void 0 : _a.call(deps, "image-updated", {
-      id: item.id,
-      tags: updated.tags
-    });
-    return true;
   };
   const indexImageVector = async (imageDb2, params) => {
     var _a;
@@ -1343,7 +1225,7 @@ var createImagesRouter = (deps) => {
     return vector;
   };
   const indexImageVectorBatch = async (imageDb2, items) => {
-    if (items.length === 0) return /* @__PURE__ */ new Map();
+    if (items.length === 0) return 0;
     console.log("[VectorIndex] start batch-chunk", {
       size: items.length,
       firstCurrent: items[0].current,
@@ -1375,7 +1257,7 @@ var createImagesRouter = (deps) => {
         successfulEntries.map(({ item, vector }) => ({ rowid: item.rowid, vector }))
       )
     );
-    const vectorsByImageId = /* @__PURE__ */ new Map();
+    let updatedVectors = 0;
     successfulEntries.forEach(({ item, vector }) => {
       var _a;
       if (!writtenRowids.has(item.rowid)) {
@@ -1387,7 +1269,7 @@ var createImagesRouter = (deps) => {
         });
         return;
       }
-      vectorsByImageId.set(item.id, vector);
+      updatedVectors += 1;
       (_a = deps.sendToRenderer) == null ? void 0 : _a.call(deps, "image-updated", { id: item.id, hasVector: true });
       console.log("[VectorIndex] stored batch", {
         id: item.id,
@@ -1397,7 +1279,7 @@ var createImagesRouter = (deps) => {
         length: vector.length
       });
     });
-    return vectorsByImageId;
+    return updatedVectors;
   };
   const updateImageDominantColor = async (imageDb2, item) => {
     var _a;
@@ -1437,30 +1319,21 @@ var createImagesRouter = (deps) => {
   const runImagePostProcessing = async (imageDb2, items, options) => {
     var _a;
     if (items.length === 0) {
-      return { updatedVectors: 0, totalVectors: 0, autoTaggedImages: 0 };
+      return { updatedVectors: 0, totalVectors: 0 };
     }
     const vectorCandidates = items.filter((item) => item.processVector);
     let vectorItems = [];
-    let autoTagContext = null;
     if (vectorCandidates.length > 0) {
       const settings = await deps.readSettings();
       if (settings.enableVectorSearch === true) {
         vectorItems = vectorCandidates;
-        if (isAutoTagEnabled(settings)) {
-          autoTagContext = await createAutoTagContext(
-            imageDb2,
-            normalizeAutoTagThreshold(settings.autoTagThreshold)
-          );
-        }
       }
     }
     let updatedVectors = 0;
     let vectorFailures = 0;
-    let autoTaggedImages = 0;
     let completedVectors = 0;
     const vectorJobs = [];
     const derivativeJobs = [];
-    const vectorResults = /* @__PURE__ */ new Map();
     const appendDerivativeJobs = (item) => {
       if (item.processDominantColor) {
         derivativeJobs.push(() => updateImageDominantColor(imageDb2, item));
@@ -1494,18 +1367,14 @@ var createImagesRouter = (deps) => {
               total: batchItems[0].total
             });
             if (vector && vector.length > 0) {
-              vectorResults.set(batchItems[0].id, vector);
               updatedVectors += 1;
             } else {
               vectorFailures += 1;
             }
           } else {
-            const vectors = await indexImageVectorBatch(imageDb2, batchItems);
-            vectors.forEach((vector, imageId) => {
-              vectorResults.set(imageId, vector);
-            });
-            updatedVectors += vectors.size;
-            vectorFailures += batchItems.length - vectors.size;
+            const updated = await indexImageVectorBatch(imageDb2, batchItems);
+            updatedVectors += updated;
+            vectorFailures += batchItems.length - updated;
           }
         } catch (error) {
           const message = error instanceof Error ? error.message : String(error);
@@ -1532,27 +1401,6 @@ var createImagesRouter = (deps) => {
         await job();
       }
     );
-    const autoTagItems = vectorItems.filter((item) => item.processAutoTag);
-    if (autoTagContext && autoTagItems.length > 0) {
-      const autoTagJobs = autoTagItems.map((item) => {
-        const vector = vectorResults.get(item.id);
-        if (!vector || vector.length === 0) {
-          return null;
-        }
-        return async () => {
-          if (applyAutoTagsToImage(imageDb2, item, vector, autoTagContext)) {
-            autoTaggedImages += 1;
-          }
-        };
-      }).filter((job) => job !== null);
-      await runWithConcurrency(
-        autoTagJobs,
-        IMAGE_POST_PROCESS_CONCURRENCY,
-        async (job) => {
-          await job();
-        }
-      );
-    }
     await derivativePromise;
     if (vectorFailures > 0 && options.notifyVectorFailure) {
       (_a = deps.sendToRenderer) == null ? void 0 : _a.call(deps, "toast", {
@@ -1562,8 +1410,7 @@ var createImagesRouter = (deps) => {
     }
     return {
       updatedVectors,
-      totalVectors: vectorItems.length,
-      autoTaggedImages
+      totalVectors: vectorItems.length
     };
   };
   const scheduleImagePostProcessing = (imageDb2, items, options) => {
@@ -2064,7 +1911,6 @@ var createImagesRouter = (deps) => {
             rowid: imported.rowid,
             localPath: imported.localPath,
             processVector: true,
-            processAutoTag: true,
             processDominantColor: true,
             processTone: true
           }
@@ -2125,7 +1971,6 @@ var createImagesRouter = (deps) => {
           rowid: item.rowid,
           localPath: item.localPath,
           processVector: true,
-          processAutoTag: true,
           processDominantColor: true,
           processTone: true
         })),
@@ -2140,7 +1985,7 @@ var createImagesRouter = (deps) => {
     }
   });
   router.post("/api/index", async (req, res) => {
-    var _a, _b, _c, _d;
+    var _a, _b;
     try {
       if (guardStorage(res)) return;
       const imageDb2 = deps.getImageDb();
@@ -2170,66 +2015,6 @@ var createImagesRouter = (deps) => {
           return;
         }
         res.json({ success: true });
-        return;
-      }
-      if (mode === "auto-tag-all") {
-        if (!isAutoTagEnabled(settings)) {
-          res.json({ success: true, total: 0, tagged: 0, updated: 0 });
-          return;
-        }
-        const allItems = imageDb2.listImages();
-        const candidates = allItems.filter(
-          (item) => typeof item.rowid === "number"
-        );
-        const total = candidates.length;
-        if (total === 0) {
-          res.json({ success: true, total: 0, tagged: 0, updated: 0 });
-          return;
-        }
-        (_a = deps.sendToRenderer) == null ? void 0 : _a.call(deps, "indexing-progress", {
-          current: 0,
-          total,
-          statusKey: "autoTagAll.starting"
-        });
-        const { updatedVectors, autoTaggedImages } = await runImagePostProcessing(
-          imageDb2,
-          candidates.map((item) => ({
-            id: item.id,
-            rowid: item.rowid,
-            localPath: import_path3.default.join(deps.getStorageDir(), item.imagePath),
-            processVector: true,
-            processAutoTag: true,
-            processDominantColor: false,
-            processTone: false
-          })),
-          {
-            vectorContext: "batch",
-            notifyVectorFailure: true,
-            onVectorProgress: (nextCurrent, nextTotal) => {
-              var _a2;
-              (_a2 = deps.sendToRenderer) == null ? void 0 : _a2.call(deps, "indexing-progress", {
-                current: nextCurrent,
-                total: nextTotal,
-                statusKey: "autoTagAll.progress",
-                statusParams: {
-                  current: nextCurrent,
-                  total: nextTotal
-                }
-              });
-            }
-          }
-        );
-        (_b = deps.sendToRenderer) == null ? void 0 : _b.call(deps, "indexing-progress", {
-          current: total,
-          total,
-          statusKey: "autoTagAll.completed"
-        });
-        res.json({
-          success: true,
-          total,
-          tagged: autoTaggedImages,
-          updated: updatedVectors
-        });
         return;
       }
       if (mode === "missing") {
@@ -2305,7 +2090,6 @@ var createImagesRouter = (deps) => {
               rowid: item.rowid,
               localPath: item.localPath,
               processVector: false,
-              processAutoTag: false,
               processDominantColor: true,
               processTone: true
             })),
@@ -2316,7 +2100,7 @@ var createImagesRouter = (deps) => {
           res.json({ success: true, created, updated: 0, deleted, total });
           return;
         }
-        (_c = deps.sendToRenderer) == null ? void 0 : _c.call(deps, "indexing-progress", {
+        (_a = deps.sendToRenderer) == null ? void 0 : _a.call(deps, "indexing-progress", {
           current: 0,
           total,
           statusKey: "indexing.starting"
@@ -2327,7 +2111,6 @@ var createImagesRouter = (deps) => {
             rowid: item.rowid,
             localPath: item.localPath,
             processVector: true,
-            processAutoTag: true,
             processDominantColor: true,
             processTone: true
           })),
@@ -2336,7 +2119,6 @@ var createImagesRouter = (deps) => {
             rowid: item.rowid,
             localPath: import_path3.default.join(deps.getStorageDir(), item.imagePath),
             processVector: true,
-            processAutoTag: false,
             processDominantColor: false,
             processTone: false
           }))
@@ -2360,7 +2142,7 @@ var createImagesRouter = (deps) => {
             }
           }
         );
-        (_d = deps.sendToRenderer) == null ? void 0 : _d.call(deps, "indexing-progress", {
+        (_b = deps.sendToRenderer) == null ? void 0 : _b.call(deps, "indexing-progress", {
           current: total,
           total,
           statusKey: "indexing.completed"
@@ -4797,36 +4579,6 @@ var PythonVectorService = class extends BasePythonService {
       };
     });
   }
-  async runBatchTexts(texts) {
-    if (texts.length === 0) return [];
-    const raw = await this.sendRequest({ mode: "encode-texts", arg: texts });
-    if (!raw || typeof raw !== "object") {
-      throw new Error("Invalid text batch response");
-    }
-    const res = raw;
-    if (res.error) {
-      throw new Error(`Python error: ${String(res.error)}`);
-    }
-    if (!Array.isArray(res.items)) {
-      throw new Error("Text batch items missing");
-    }
-    if (res.items.length !== texts.length) {
-      throw new Error("Text batch item count mismatch");
-    }
-    return res.items.map((item) => {
-      if (!item || typeof item !== "object") {
-        return { vector: null, error: "invalid-batch-item" };
-      }
-      const record = item;
-      if (Array.isArray(record.vector)) {
-        return { vector: record.vector };
-      }
-      return {
-        vector: null,
-        error: typeof record.error === "string" ? record.error : "vector-missing"
-      };
-    });
-  }
 };
 var mapModelDownloadProgress = (data) => {
   if (!data || typeof data !== "object") return data;
@@ -5030,9 +4782,6 @@ async function startServer(sendToRenderer, wallpaperHandlers) {
   const runPythonVectors = async (paths) => {
     return vectorService.runBatchImages(paths);
   };
-  const runPythonTexts = async (texts) => {
-    return vectorService.runBatchTexts(texts);
-  };
   const runPythonDominantColor = async (arg) => {
     return getDominantColor(arg);
   };
@@ -5099,7 +4848,6 @@ async function startServer(sendToRenderer, wallpaperHandlers) {
       writeTags,
       runPythonVector,
       runPythonVectors,
-      runPythonTexts,
       runPythonDominantColor,
       runPythonTone,
       downloadImage,
@@ -5230,8 +4978,6 @@ var en = {
   "toast.vectorIndexFailed": "Failed to index vector",
   "toast.indexCleared": "Cleared {{count}} vector entries",
   "toast.clearIndexFailed": "Failed to clear the semantic search index",
-  "toast.autoTagAllCompleted": "Auto-tag completed: {{tagged}} matched, {{total}} scanned",
-  "toast.autoTagAllFailed": "Failed to run auto-tag for all images",
   "toast.vectorWarmupPolicyUpdateFailed": "Failed to update the engine warm-up setting",
   "toast.imageVectorSearchFailed": "Image search failed",
   "toast.imageCopied": "Image copied",
@@ -5280,9 +5026,6 @@ var en = {
   "indexing.starting": "Starting...",
   "indexing.progress": "Indexing {{current}}/{{total}}...",
   "indexing.completed": "Completed",
-  "autoTagAll.starting": "Preparing auto-tag...",
-  "autoTagAll.progress": "Auto-tagging {{current}}/{{total}}...",
-  "autoTagAll.completed": "Auto-tag completed",
   "errors.title": `${productName} encountered an error`,
   "errors.unexpected": "An unexpected error occurred.",
   "errors.applicationLogTitle": "Application Log (Last 50KB)",
@@ -5406,12 +5149,6 @@ var en = {
   "settings.launchAtLogin.desc": `Start ${productName} automatically after you sign in`,
   "settings.vectorOnDemandWarmup": "Warm up engine on demand",
   "settings.vectorOnDemandWarmup.desc": "Release the engine after it is idle and warm it up again when needed. Keep this off for faster searches.",
-  "settings.autoTag": "Auto-tag threshold",
-  "settings.autoTag.desc": "Higher values make matching stricter.",
-  "settings.autoTag.loose": "Looser",
-  "settings.autoTag.strict": "Stricter",
-  "settings.autoTag.runAll": "Run on all images",
-  "settings.autoTag.runningAll": "Auto-tagging...",
   "settings.queryTranslation": "Query translation",
   "settings.queryTranslation.desc": "LLM-assisted query rewrite",
   "settings.indexing": "Semantic Search Index",
@@ -5685,12 +5422,6 @@ var zh = {
   "settings.launchAtLogin.desc": `\u767B\u5F55\u7CFB\u7EDF\u540E\u81EA\u52A8\u542F\u52A8 ${productName}`,
   "settings.vectorOnDemandWarmup": "\u6309\u9700\u9884\u70ED\u5F15\u64CE",
   "settings.vectorOnDemandWarmup.desc": "\u5F00\u542F\u540E\u5F15\u64CE\u7A7A\u95F2\u65F6\u81EA\u52A8\u91CA\u653E\uFF0C\u9700\u8981\u65F6\u91CD\u65B0\u9884\u70ED\uFF1B\u5173\u95ED\u53EF\u51CF\u5C11\u641C\u7D22\u7B49\u5F85\u3002",
-  "settings.autoTag": "\u81EA\u52A8\u6807\u7B7E\u9608\u503C",
-  "settings.autoTag.desc": "\u503C\u8D8A\u9AD8\u5339\u914D\u8D8A\u4E25\u683C",
-  "settings.autoTag.loose": "\u5BBD\u677E",
-  "settings.autoTag.strict": "\u4E25\u683C",
-  "settings.autoTag.runAll": "\u5168\u91CF\u6253\u6807",
-  "settings.autoTag.runningAll": "\u6253\u6807\u4E2D",
   "settings.queryTranslation": "\u67E5\u8BE2\u7FFB\u8BD1",
   "settings.queryTranslation.desc": "LLM \u8F85\u52A9\u7684\u67E5\u8BE2\u6539\u5199",
   "settings.indexing": "\u8BED\u4E49\u641C\u7D22\u7D22\u5F15",
@@ -5708,12 +5439,7 @@ var zh = {
   "settings.status.ready.semanticAndTranslation": "\u8BED\u4E49\u641C\u7D22\u548C\u67E5\u8BE2\u7FFB\u8BD1\u5DF2\u542F\u7528",
   "settings.status.ready.semantic": "\u672C\u5730\u7D20\u6750\u5E93\u7684\u8BED\u4E49\u641C\u7D22\u5DF2\u542F\u7528",
   "settings.status.ready.basic": "\u641C\u7D22\u3001\u989C\u8272\u7B5B\u9009\u548C\u672C\u5730\u7D20\u6750\u7BA1\u7406\u5DF2\u5C31\u7EEA",
-  "toast.autoTagAllCompleted": "\u5168\u91CF\u81EA\u52A8\u6253\u6807\u5B8C\u6210\uFF1A{{tagged}} \u5F20\u547D\u4E2D\uFF0C{{total}} \u5F20\u5DF2\u626B\u63CF",
-  "toast.autoTagAllFailed": "\u5168\u91CF\u81EA\u52A8\u6253\u6807\u5931\u8D25",
   "toast.vectorWarmupPolicyUpdateFailed": "\u5F15\u64CE\u9884\u70ED\u8BBE\u7F6E\u66F4\u65B0\u5931\u8D25",
-  "autoTagAll.starting": "\u6B63\u5728\u51C6\u5907\u5168\u91CF\u81EA\u52A8\u6253\u6807",
-  "autoTagAll.progress": "\u6B63\u5728\u81EA\u52A8\u6253\u6807 {{current}}/{{total}}",
-  "autoTagAll.completed": "\u5168\u91CF\u81EA\u52A8\u6253\u6807\u5B8C\u6210",
   "envInit.detectingGpu": "\u6B63\u5728\u68C0\u6D4B GPU \u652F\u6301\u2026",
   "envInit.creatingVirtualEnv": "\u6B63\u5728\u521B\u5EFA Python \u865A\u62DF\u73AF\u5883\u2026",
   "envInit.resolvedPackages": "\u5DF2\u89E3\u6790 {{total}} \u4E2A\u4F9D\u8D56\u5305",

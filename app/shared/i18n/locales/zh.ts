@@ -233,13 +233,6 @@ export const zh: I18nDict = {
   'settings.vectorOnDemandWarmup': '按需预热引擎',
   'settings.vectorOnDemandWarmup.desc':
     '开启后引擎空闲时自动释放，需要时重新预热；关闭可减少搜索等待。',
-  'settings.autoTag': '\u81ea\u52a8\u6807\u7b7e\u9608\u503c',
-  'settings.autoTag.desc':
-    '\u503c\u8d8a\u9ad8\u5339\u914d\u8d8a\u4e25\u683c',
-  'settings.autoTag.loose': '\u5bbd\u677e',
-  'settings.autoTag.strict': '\u4e25\u683c',
-  'settings.autoTag.runAll': '\u5168\u91cf\u6253\u6807',
-  'settings.autoTag.runningAll': '\u6253\u6807\u4e2d',
   'settings.queryTranslation': '\u67e5\u8be2\u7ffb\u8bd1',
   'settings.queryTranslation.desc': 'LLM \u8f85\u52a9\u7684\u67e5\u8be2\u6539\u5199',
   'settings.indexing': '\u8bed\u4e49\u641c\u7d22\u7d22\u5f15',
@@ -257,13 +250,7 @@ export const zh: I18nDict = {
   'settings.status.ready.semanticAndTranslation': '\u8bed\u4e49\u641c\u7d22\u548c\u67e5\u8be2\u7ffb\u8bd1\u5df2\u542f\u7528',
   'settings.status.ready.semantic': '\u672c\u5730\u7d20\u6750\u5e93\u7684\u8bed\u4e49\u641c\u7d22\u5df2\u542f\u7528',
   'settings.status.ready.basic': '\u641c\u7d22\u3001\u989c\u8272\u7b5b\u9009\u548c\u672c\u5730\u7d20\u6750\u7ba1\u7406\u5df2\u5c31\u7eea',
-  'toast.autoTagAllCompleted':
-    '\u5168\u91cf\u81ea\u52a8\u6253\u6807\u5b8c\u6210\uff1a{{tagged}} \u5f20\u547d\u4e2d\uff0c{{total}} \u5f20\u5df2\u626b\u63cf',
-  'toast.autoTagAllFailed': '\u5168\u91cf\u81ea\u52a8\u6253\u6807\u5931\u8d25',
   'toast.vectorWarmupPolicyUpdateFailed': '引擎预热设置更新失败',
-  'autoTagAll.starting': '\u6b63\u5728\u51c6\u5907\u5168\u91cf\u81ea\u52a8\u6253\u6807',
-  'autoTagAll.progress': '\u6b63\u5728\u81ea\u52a8\u6253\u6807 {{current}}/{{total}}',
-  'autoTagAll.completed': '\u5168\u91cf\u81ea\u52a8\u6253\u6807\u5b8c\u6210',
   'envInit.detectingGpu': '\u6b63\u5728\u68c0\u6d4b GPU \u652f\u6301\u2026',
   'envInit.creatingVirtualEnv': '\u6b63\u5728\u521b\u5efa Python \u865a\u62df\u73af\u5883\u2026',
   'envInit.resolvedPackages': '\u5df2\u89e3\u6790 {{total}} \u4e2a\u4f9d\u8d56\u5305',

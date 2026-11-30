@@ -92,8 +92,6 @@ export const en = {
   'toast.vectorIndexFailed': 'Failed to index vector',
   'toast.indexCleared': 'Cleared {{count}} vector entries',
   'toast.clearIndexFailed': 'Failed to clear the semantic search index',
-  'toast.autoTagAllCompleted': 'Auto-tag completed: {{tagged}} matched, {{total}} scanned',
-  'toast.autoTagAllFailed': 'Failed to run auto-tag for all images',
   'toast.vectorWarmupPolicyUpdateFailed': 'Failed to update the engine warm-up setting',
   'toast.imageVectorSearchFailed': 'Image search failed',
   'toast.imageCopied': 'Image copied',
@@ -152,9 +150,6 @@ export const en = {
   'indexing.starting': 'Starting...',
   'indexing.progress': 'Indexing {{current}}/{{total}}...',
   'indexing.completed': 'Completed',
-  'autoTagAll.starting': 'Preparing auto-tag...',
-  'autoTagAll.progress': 'Auto-tagging {{current}}/{{total}}...',
-  'autoTagAll.completed': 'Auto-tag completed',
 
   'errors.title': `${productName} encountered an error`,
   'errors.unexpected': 'An unexpected error occurred.',
@@ -294,13 +289,6 @@ export const en = {
   'settings.vectorOnDemandWarmup': 'Warm up engine on demand',
   'settings.vectorOnDemandWarmup.desc':
     'Release the engine after it is idle and warm it up again when needed. Keep this off for faster searches.',
-  'settings.autoTag': 'Auto-tag threshold',
-  'settings.autoTag.desc':
-    'Higher values make matching stricter.',
-  'settings.autoTag.loose': 'Looser',
-  'settings.autoTag.strict': 'Stricter',
-  'settings.autoTag.runAll': 'Run on all images',
-  'settings.autoTag.runningAll': 'Auto-tagging...',
   'settings.queryTranslation': 'Query translation',
   'settings.queryTranslation.desc': 'LLM-assisted query rewrite',
   'settings.indexing': 'Semantic Search Index',
