@@ -21,7 +21,6 @@ import { clearImageIndex, indexImages } from "../service";
 import { useClickOutside } from "../hooks/useClickOutside";
 import { ShortcutInput } from "./ShortcutInput";
 import { BrandIcon } from "./BrandIcon";
-import { BrandName } from "./BrandName";
 import { GallerySearchBar } from "./gallery/GallerySearchBar";
 import { ToggleSwitch } from "./ToggleSwitch";
 import { WallpaperPanel } from "./WallpaperPanel";
@@ -34,7 +33,7 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null;
 
 const iconButtonClass =
-  "flex h-7 w-7 items-center justify-center rounded-md text-neutral-500 transition-colors hover:bg-white/[0.06] hover:text-white";
+  "flex h-6 w-6 items-center justify-center rounded-md text-neutral-500 transition-colors hover:bg-white/[0.06] hover:text-white";
 
 const ProgressBar: React.FC<{
   value: number;
@@ -370,7 +369,7 @@ export const TitleBar: React.FC = () => {
     <div className="relative z-30 border-b border-white/6">
       <div
         className={clsx(
-          "relative grid min-h-12 grid-cols-[minmax(100px,1fr)_minmax(0,640px)_minmax(100px,1fr)] items-center gap-3 bg-neutral-950/92 px-3 py-1.5 backdrop-blur-xl",
+          "relative grid min-h-9 grid-cols-[20px_minmax(0,520px)_minmax(0,1fr)_auto] items-center gap-2 bg-neutral-950/92 px-2.5 py-1 backdrop-blur-xl",
           settingsOpen ? "no-drag" : "draggable",
         )}
         onMouseDown={(event) => {
@@ -382,13 +381,10 @@ export const TitleBar: React.FC = () => {
           }
         }}
       >
-        <div className="flex min-w-0 flex-1 items-center gap-3">
-          <div className="flex items-center gap-2">
-            <BrandIcon size={24} title={t("envInit.brandTitle")} />
-            <div className="text-sm font-semibold tracking-[0.02em] text-white">
-              <BrandName />
-            </div>
-          </div>
+        <BrandIcon size={20} title={t("envInit.brandTitle")} />
+        <GallerySearchBar />
+
+        <div className="min-w-0">
           {indexingSnap.isIndexing && (
             <div className="hidden min-w-0 flex-1 items-center gap-2 text-xs xl:flex">
               <div className="min-w-0 truncate text-neutral-400">{statusMeta.title}</div>
@@ -399,9 +395,6 @@ export const TitleBar: React.FC = () => {
             </div>
           )}
         </div>
-
-        {/* 两侧使用等宽列，确保搜索栏相对窗口居中。 */}
-        <GallerySearchBar />
 
         <div data-titlebar-controls className="no-drag flex items-center justify-self-end gap-1">
           <button
@@ -416,7 +409,7 @@ export const TitleBar: React.FC = () => {
               void globalActions.toggleWindowAlwaysOnTop();
             }}
           >
-            <Pin size={14} className={clsx(isAlwaysOnTop && "text-[var(--color-primary)]")} />
+            <Pin size={12} className={clsx(isAlwaysOnTop && "text-[var(--color-primary)]")} />
           </button>
           <button
             ref={settingsButtonRef}
@@ -431,7 +424,7 @@ export const TitleBar: React.FC = () => {
               setSettingsOpen((open) => !open);
             }}
           >
-            <Settings size={14} />
+            <Settings size={12} />
             {hasVersionUpdate && (
               <span className="pointer-events-none absolute right-1 top-1 h-1.5 w-1.5 rounded-full bg-[var(--color-primary)] shadow-[0_0_10px_rgba(57,197,187,0.75)]" />
             )}
@@ -442,7 +435,7 @@ export const TitleBar: React.FC = () => {
             title={t("common.close")}
             onClick={() => window.electron?.close()}
           >
-            <X size={14} />
+            <X size={12} />
           </button>
         </div>
       </div>

@@ -283,26 +283,26 @@ export const GallerySearchBar: React.FC = () => {
             onChange={handleSearchImageChange}
           />
           <div
-            className="flex items-center gap-2 w-full bg-neutral-800 text-white p-1 px-2 rounded text-sm focus-within:ring-1 focus-within:ring-[var(--brand-color)]"
+            className="flex min-h-7 w-full items-center gap-0.5 rounded bg-neutral-800 pl-1 pr-1.5 py-0.5 text-xs text-white focus-within:ring-1 focus-within:ring-[var(--brand-color)]"
             style={{ "--brand-color": THEME.primary } as React.CSSProperties}
           >
             <button
               type="button"
-              className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-neutral-700 bg-black/20 text-neutral-300 transition-colors hover:border-neutral-500 hover:text-white"
+              className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded text-neutral-500 transition-colors hover:bg-white/[0.06] hover:text-white"
               title={t("gallery.searchImage.pick")}
               onClick={handlePickSearchImage}
             >
-              <ImageIcon size={15} />
+              <ImageIcon size={13} />
             </button>
 
             {snap.searchImage && (
-              <div className="flex h-7 min-w-0 shrink-0 items-center gap-1.5 overflow-hidden rounded-md border border-neutral-700/80 bg-black/20 px-1.5">
+              <div className="flex h-6 min-w-0 shrink-0 items-center gap-1 overflow-hidden rounded border border-neutral-700/80 bg-black/20 px-1">
                 <img
                   src={snap.searchImage.previewUrl}
                   alt={snap.searchImage.previewName}
-                  className="h-6 w-6 rounded object-cover"
+                  className="h-5 w-5 rounded object-cover"
                 />
-                <div className="min-w-0 max-w-[80px] text-xs text-neutral-200 truncate">
+                <div className="min-w-0 max-w-[80px] truncate text-[11px] text-neutral-200">
                   {snap.searchImage.previewName}
                 </div>
                 <button
@@ -316,7 +316,7 @@ export const GallerySearchBar: React.FC = () => {
               </div>
             )}
 
-            <Search className="text-neutral-500 shrink-0" size={16} />
+            <Search className="text-neutral-500 shrink-0" size={13} />
 
             <div className="flex flex-wrap items-center gap-1.5 flex-1 min-w-0">
               {snap.searchTags.map((tag) => (
@@ -334,7 +334,7 @@ export const GallerySearchBar: React.FC = () => {
               ))}
               <Input
                 placeholder={searchPlaceholder}
-                className={`flex-1 bg-transparent text-sm outline-none min-w-[80px] placeholder-neutral-500 ${
+                className={`flex-1 bg-transparent text-xs leading-5 outline-none min-w-[80px] placeholder-neutral-500 ${
                   snap.searchImage
                     ? "cursor-not-allowed text-neutral-500"
                     : "text-white"
@@ -362,7 +362,7 @@ export const GallerySearchBar: React.FC = () => {
 
             {loadingSnap.visible && (
               <div
-                className="w-4 h-4 rounded-full animate-spin shrink-0"
+                className="w-3 h-3 rounded-full animate-spin shrink-0"
                 style={
                   {
                     border: `2px solid ${THEME.primary}`,
@@ -375,7 +375,7 @@ export const GallerySearchBar: React.FC = () => {
             <button
               ref={colorButtonRef}
               type="button"
-              className="w-5 h-5 rounded ring-2 transition-colors shrink-0 overflow-hidden"
+              className="w-4 h-4 rounded ring-1 transition-colors shrink-0 overflow-hidden"
               style={
                 {
                   "--tw-ring-color":
@@ -447,7 +447,7 @@ export const GallerySearchBar: React.FC = () => {
                 }}
                 title={t("common.clear")}
               >
-                <X size={14} />
+                <X size={12} />
               </button>
             )}
           </div>
