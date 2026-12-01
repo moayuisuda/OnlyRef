@@ -8,8 +8,6 @@
   "scripts": {
     "dev": "concurrently \"tsup electron/main.ts electron/preload.ts --format cjs --out-dir dist-electron --external electron --external sqlite-vec --external sharp --external @lydell/node-pty --watch --onSuccess \\\"electron .\\\"\" \"vite\"",
     "build": "tsc -b && vite build && tsup electron/main.ts electron/preload.ts --format cjs --out-dir dist-electron --external electron --external sqlite-vec --external sharp --external @lydell/node-pty && electron-builder --config electron-builder.config.cjs",
-    "build:mac": "npm run build -- --mac --arm64",
-    "build:mac:x64": "npm run build -- --mac --x64",
     "build:win": "npm run build -- --win --x64",
     "build:win:arm64": "npm run build -- --win --arm64",
     "lint": "eslint .",

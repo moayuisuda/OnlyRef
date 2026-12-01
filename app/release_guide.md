@@ -15,7 +15,7 @@ git tag v1.0.5
 git push origin v1.0.5
 ```
 
-Windows 和 macOS 流水线会在当前仓库构建产物，并把自动更新所需文件上传到同一个 GitHub Release。
+Windows 流水线会在当前仓库构建安装包，并把自动更新所需文件上传到 GitHub Release。
 
 ## 3. 自动更新资源清单
 
@@ -27,17 +27,7 @@ Windows Release 必须包含：
 | `PicPin.Setup.x.x.x.exe.blockmap` | 增量更新校验文件 |
 | `latest.yml` | Windows 更新元数据 |
 
-macOS Release 必须包含：
-
-| 文件 | 用途 |
-| :--- | :--- |
-| `PicPin-x.x.x.dmg` | 安装包 |
-| `PicPin-x.x.x.dmg.blockmap` | 增量更新校验文件 |
-| `PicPin-x.x.x-mac.zip` | 自动更新替换包 |
-| `PicPin-x.x.x-mac.zip.blockmap` | 增量更新校验文件 |
-| `latest-mac.yml` | macOS 更新元数据 |
-
-不要手动改名构建产物，`latest.yml` / `latest-mac.yml` 中的 `path` 必须和实际文件名一致。Windows 自动更新资产名不要包含空格，避免 GitHub Release 上传后资产名被规范化，导致元数据下载地址 404。
+不要手动改名构建产物，`latest.yml` 中的 `path` 必须和实际文件名一致。Windows 自动更新资产名不要包含空格，避免 GitHub Release 上传后资产名被规范化，导致元数据下载地址 404。
 
 ## 4. 更新源
 
