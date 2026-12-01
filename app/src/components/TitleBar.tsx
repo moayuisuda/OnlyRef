@@ -2,10 +2,8 @@ import React, { useEffect, useRef, useState } from "react";
 import {
   Download,
   FolderOpen,
-  Minus,
   Pin,
   Settings,
-  Square,
   X,
 } from "lucide-react";
 import { clsx } from "clsx";
@@ -24,6 +22,7 @@ import { useClickOutside } from "../hooks/useClickOutside";
 import { ShortcutInput } from "./ShortcutInput";
 import { BrandIcon } from "./BrandIcon";
 import { BrandName } from "./BrandName";
+import { GallerySearchBar } from "./gallery/GallerySearchBar";
 import { ToggleSwitch } from "./ToggleSwitch";
 import { WallpaperPanel } from "./WallpaperPanel";
 import { SettingsSection } from "./SettingsSection";
@@ -35,9 +34,6 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null;
 
 const iconButtonClass =
-  "flex h-7 w-7 items-center justify-center rounded-md text-neutral-500 transition-colors hover:bg-white/[0.06] hover:text-white";
-
-const windowButtonClass =
   "flex h-7 w-7 items-center justify-center rounded-md text-neutral-500 transition-colors hover:bg-white/[0.06] hover:text-white";
 
 const ProgressBar: React.FC<{
@@ -374,7 +370,7 @@ export const TitleBar: React.FC = () => {
     <div className="relative z-30 border-b border-white/6">
       <div
         className={clsx(
-          "relative flex h-9 items-center gap-3 bg-neutral-950/92 px-3 backdrop-blur-xl",
+          "relative grid min-h-12 grid-cols-[minmax(100px,1fr)_minmax(0,640px)_minmax(100px,1fr)] items-center gap-3 bg-neutral-950/92 px-3 py-1.5 backdrop-blur-xl",
           settingsOpen ? "no-drag" : "draggable",
         )}
         onMouseDown={(event) => {
@@ -393,21 +389,21 @@ export const TitleBar: React.FC = () => {
               <BrandName />
             </div>
           </div>
-
-          <div className="hidden min-w-0 flex-1 items-center gap-2 text-xs md:flex">
-            <div className="min-w-0 truncate text-neutral-400">{statusMeta.title}</div>
-            {indexingSnap.isIndexing && (
-              <>
-                <div className="w-16 shrink-0">
-                  <ProgressBar value={statusMeta.percent} />
-                </div>
-                <div className="shrink-0 text-[11px] text-neutral-500">{statusMeta.percent}%</div>
-              </>
-            )}
-          </div>
+          {indexingSnap.isIndexing && (
+            <div className="hidden min-w-0 flex-1 items-center gap-2 text-xs xl:flex">
+              <div className="min-w-0 truncate text-neutral-400">{statusMeta.title}</div>
+              <div className="w-8 shrink-0">
+                <ProgressBar value={statusMeta.percent} />
+              </div>
+              <div className="shrink-0 text-[11px] text-neutral-500">{statusMeta.percent}%</div>
+            </div>
+          )}
         </div>
 
-        <div data-titlebar-controls className="no-drag flex items-center gap-1">
+        {/* 两侧使用等宽列，确保搜索栏相对窗口居中。 */}
+        <GallerySearchBar />
+
+        <div data-titlebar-controls className="no-drag flex items-center justify-self-end gap-1">
           <button
             type="button"
             className={clsx(
@@ -440,26 +436,9 @@ export const TitleBar: React.FC = () => {
               <span className="pointer-events-none absolute right-1 top-1 h-1.5 w-1.5 rounded-full bg-[var(--color-primary)] shadow-[0_0_10px_rgba(57,197,187,0.75)]" />
             )}
           </button>
-          <div className="mx-1 h-4 w-px bg-white/8" />
           <button
             type="button"
-            className={windowButtonClass}
-            title={t("titleBar.minimize")}
-            onClick={() => window.electron?.min()}
-          >
-            <Minus size={14} />
-          </button>
-          <button
-            type="button"
-            className={windowButtonClass}
-            title={t("titleBar.maximize")}
-            onClick={() => window.electron?.max()}
-          >
-            <Square size={12} />
-          </button>
-          <button
-            type="button"
-            className={clsx(windowButtonClass, "hover:bg-red-500/14 hover:text-red-200")}
+            className={clsx(iconButtonClass, "hover:bg-red-500/14 hover:text-red-200")}
             title={t("common.close")}
             onClick={() => window.electron?.close()}
           >
@@ -657,9 +636,11 @@ export const TitleBar: React.FC = () => {
                     <div className="truncate text-xs font-medium text-neutral-200">
                       {t("settings.indexing")}
                     </div>
-                    <div className="mt-1 truncate text-[11px] text-neutral-500">
-                      {statusMeta.title}
-                    </div>
+                    {indexingSnap.isIndexing && (
+                      <div className="mt-1 truncate text-[11px] text-neutral-500">
+                        {statusMeta.title}
+                      </div>
+                    )}
                   </div>
                   <div className="shrink-0 flex items-center gap-2">
                     <button

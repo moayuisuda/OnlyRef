@@ -706,7 +706,6 @@ export const Gallery: React.FC = () => {
         onDragCancel={handleDragCancel}
       >
         <GalleryHeader
-          loading={snap.loading || snap.vectorLoading}
           allTags={allTags}
         />
 
