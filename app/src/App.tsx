@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { clsx } from "clsx";
 import { useSnapshot } from "valtio";
 import { getRuntimeWindowType } from "../config";
@@ -36,6 +36,7 @@ const toastToneByType: Record<ToastType, string> = {
 };
 
 function App() {
+  const [tagsContainer, setTagsContainer] = useState<HTMLDivElement | null>(null);
   const windowType = getRuntimeWindowType();
   const globalSnap = useSnapshot(globalState);
   const { t } = useT();
@@ -211,9 +212,9 @@ function App() {
     >
       <div className="absolute inset-0 flex flex-col">
         {/* <WindowResizer /> */}
-        <TitleBar />
+        <TitleBar tagsContainerRef={setTagsContainer} />
         <div className="flex-1 overflow-hidden">
-          <Gallery />
+          <Gallery tagsContainer={tagsContainer} />
         </div>
       </div>
 

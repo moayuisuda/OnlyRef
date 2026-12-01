@@ -283,7 +283,7 @@ export const GallerySearchBar: React.FC = () => {
             onChange={handleSearchImageChange}
           />
           <div
-            className="flex min-h-7 w-full items-center gap-0.5 rounded bg-neutral-800 pl-1 pr-1.5 py-0.5 text-xs text-white focus-within:ring-1 focus-within:ring-[var(--brand-color)]"
+            className="flex min-h-7 w-full items-center gap-0.5 rounded-md bg-white/[0.06] pl-1 pr-1.5 py-0.5 text-xs text-white focus-within:ring-1 focus-within:ring-[var(--brand-color)]"
             style={{ "--brand-color": THEME.primary } as React.CSSProperties}
           >
             <button

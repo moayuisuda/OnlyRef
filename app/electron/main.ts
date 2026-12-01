@@ -958,6 +958,8 @@ async function createWindow(options?: { load?: boolean }) {
     frame: false,
     transparent: false,
     backgroundColor: "#0a0a0a",
+    // 与深色界面融合，减弱 Windows 原生窗口轮廓。
+    accentColor: "#202020",
     alwaysOnTop: windowAlwaysOnTop,
     hasShadow: true,
   });

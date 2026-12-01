@@ -60,7 +60,7 @@ import {
   type ContextMenuState,
 } from "./gallery/GalleryContextMenu";
 import { GalleryEmptyState } from "./gallery/EmptyState";
-import { GalleryHeader } from "./gallery/GalleryHeader";
+import { GalleryTagsMenu } from "./gallery/GalleryTagsMenu";
 import { onOpenTagColorPicker } from "../events/uiEvents";
 import { useT } from "../i18n/useT";
 
@@ -115,7 +115,9 @@ const sortImagesForGallery = (images: ImageMeta[], sort: GallerySort) => {
   return images;
 };
 
-export const Gallery: React.FC = () => {
+export const Gallery: React.FC<{
+  tagsContainer: HTMLDivElement | null;
+}> = ({ tagsContainer }) => {
   const snap = useSnapshot(galleryState);
   const appSnap = useSnapshot(globalState);
   const { t } = useT();
@@ -705,12 +707,13 @@ export const Gallery: React.FC = () => {
         onDragEnd={handleDragEnd}
         onDragCancel={handleDragCancel}
       >
-        <GalleryHeader
+        <GalleryTagsMenu
+          container={tagsContainer}
           allTags={allTags}
         />
 
         <div
-          className="flex-1 overflow-y-auto overflow-x-hidden p-4 pt-0 scrollbar-hide"
+          className="flex-1 overflow-y-auto overflow-x-hidden p-3 pt-2 scrollbar-hide"
           ref={galleryRef}
           onDrop={handleDrop}
           onDragOver={(e) => e.preventDefault()}

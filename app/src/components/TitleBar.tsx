@@ -21,6 +21,7 @@ import { clearImageIndex, indexImages } from "../service";
 import { useClickOutside } from "../hooks/useClickOutside";
 import { ShortcutInput } from "./ShortcutInput";
 import { BrandIcon } from "./BrandIcon";
+import { TitleBarButton } from "./TitleBarButton";
 import { GallerySearchBar } from "./gallery/GallerySearchBar";
 import { ToggleSwitch } from "./ToggleSwitch";
 import { WallpaperPanel } from "./WallpaperPanel";
@@ -31,9 +32,6 @@ import { isI18nKey } from "../../shared/i18n/guards";
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null;
-
-const iconButtonClass =
-  "flex h-6 w-6 items-center justify-center rounded-md text-neutral-500 transition-colors hover:bg-white/[0.06] hover:text-white";
 
 const ProgressBar: React.FC<{
   value: number;
@@ -52,7 +50,9 @@ const ProgressBar: React.FC<{
   </div>
 );
 
-export const TitleBar: React.FC = () => {
+export const TitleBar: React.FC<{
+  tagsContainerRef: React.Ref<HTMLDivElement>;
+}> = ({ tagsContainerRef }) => {
   const snap = useSnapshot(globalState);
   const gallerySnap = useSnapshot(galleryState);
   const indexingSnap = useSnapshot(indexingState);
@@ -366,10 +366,10 @@ export const TitleBar: React.FC = () => {
     versionSnap.updateStatus === "downloading";
 
   return (
-    <div className="relative z-30 border-b border-white/6">
+    <div className="relative z-30">
       <div
         className={clsx(
-          "relative grid min-h-9 grid-cols-[20px_minmax(0,520px)_minmax(0,1fr)_auto] items-center gap-2 bg-neutral-950/92 px-2.5 py-1 backdrop-blur-xl",
+          "relative grid min-h-11 grid-cols-[20px_minmax(0,520px)_minmax(0,1fr)_auto] items-center gap-2 bg-neutral-950 px-3 pb-1 pt-3",
           settingsOpen ? "no-drag" : "draggable",
         )}
         onMouseDown={(event) => {
@@ -396,11 +396,11 @@ export const TitleBar: React.FC = () => {
           )}
         </div>
 
-        <div data-titlebar-controls className="no-drag flex items-center justify-self-end gap-1">
-          <button
+        <div data-titlebar-controls className="no-drag relative flex items-center justify-self-end gap-1">
+          <div ref={tagsContainerRef} className="flex items-center" />
+          <TitleBarButton
             type="button"
             className={clsx(
-              iconButtonClass,
               isAlwaysOnTop && "bg-white/[0.08] text-[var(--color-primary)]",
             )}
             title={t("titleBar.alwaysOnTop")}
@@ -410,12 +410,11 @@ export const TitleBar: React.FC = () => {
             }}
           >
             <Pin size={12} className={clsx(isAlwaysOnTop && "text-[var(--color-primary)]")} />
-          </button>
-          <button
+          </TitleBarButton>
+          <TitleBarButton
             ref={settingsButtonRef}
             type="button"
             className={clsx(
-              iconButtonClass,
               "relative",
               settingsOpen && "bg-white/[0.08] text-[var(--color-primary)]",
             )}
@@ -428,15 +427,15 @@ export const TitleBar: React.FC = () => {
             {hasVersionUpdate && (
               <span className="pointer-events-none absolute right-1 top-1 h-1.5 w-1.5 rounded-full bg-[var(--color-primary)] shadow-[0_0_10px_rgba(57,197,187,0.75)]" />
             )}
-          </button>
-          <button
+          </TitleBarButton>
+          <TitleBarButton
             type="button"
-            className={clsx(iconButtonClass, "hover:bg-red-500/14 hover:text-red-200")}
+            className="hover:bg-red-500/14 hover:text-red-200"
             title={t("common.close")}
             onClick={() => window.electron?.close()}
           >
             <X size={12} />
-          </button>
+          </TitleBarButton>
         </div>
       </div>
 
